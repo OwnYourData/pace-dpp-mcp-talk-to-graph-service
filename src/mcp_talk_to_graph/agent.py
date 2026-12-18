@@ -104,7 +104,7 @@ async def run_agent(
             return AgentResult(True, reply["answer"].strip(), last_rows, tool_calls)
 
         name, arguments = reply["tool"], reply.get("arguments", {})
-        logger.info("Agent step %d: calling tool %s", step, name)
+        logger.info("Agent step %d: calling tool %s with arguments=%s", step, name, arguments)
         if name not in schemas:
             logger.warning("Agent step %d: unknown tool %r", step, name)
             feedback = f"Unknown tool {name!r}. Use one of: {', '.join(schemas)}."
@@ -113,16 +113,16 @@ async def run_agent(
             validate(arguments, schemas[name])
             result = await backend.call(name, arguments)
         except ValidationError as exc:
-            logger.warning("Agent step %d: invalid arguments for %s: %s", step, name, exc.message)
+            logger.warning("Agent step %d: invalid arguments for %s: %s (arguments=%s)", step, name, exc.message, arguments)
             feedback = f"Invalid arguments for {name}: {exc.message}"
             continue
         except ToolCallError as exc:
-            logger.warning("Agent step %d: tool %s failed: %s", step, name, exc)
+            logger.warning("Agent step %d: tool %s failed: %s (arguments=%s)", step, name, exc, arguments)
             observations.append({"tool": name, "arguments": arguments, "error": str(exc)})
             continue
         observations.append({"tool": name, "arguments": arguments, "result": result})
         rows = _rows(result)
-        logger.info("Agent step %d: tool %s returned %s row(s)", step, name, len(rows) if rows is not None else "n/a")
+        logger.info("Agent step %d: tool %s (arguments=%s) returned %s row(s)", step, name, arguments, len(rows) if rows is not None else "n/a")
         tool_calls.append({"tool": name, "arguments": arguments, "count": len(rows) if rows is not None else None})
         if rows is not None:
             last_rows = rows

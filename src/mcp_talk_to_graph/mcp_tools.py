@@ -35,13 +35,13 @@ class _Connection:
         self.tools = tools
 
     async def call(self, name: str, arguments: Dict[str, Any]) -> Any:
-        logger.info("MCP tool call: %s", name)
+        logger.info("MCP tool call: %s args=%s", name, json.dumps(arguments, ensure_ascii=False, default=str))
         started = time.perf_counter()
         result = await self._session.call_tool(name, arguments)
-        logger.info("MCP tool %s returned in %.2fs (isError=%s)", name, time.perf_counter() - started, result.isError)
+        logger.info("MCP tool %s args=%s returned in %.2fs (isError=%s)", name, json.dumps(arguments, ensure_ascii=False, default=str), time.perf_counter() - started, result.isError)
         text = "".join(getattr(c, "text", "") for c in result.content)
         if result.isError:
-            logger.warning("MCP tool %s failed: %s", name, text)
+            logger.warning("MCP tool %s failed (args=%s): %s", name, json.dumps(arguments, ensure_ascii=False, default=str), text)
             raise ToolCallError(text or "tool failed")
         if result.structuredContent is not None:
             return result.structuredContent
